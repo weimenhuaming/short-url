@@ -1,0 +1,119 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "这是一个短链接生成项目的接口文档",
+        "title": "短链接项目",
+        "termsOfService": "这是一个使用条款（内部使用可以不写）",
+        "contact": {
+            "name": "陈阿七",
+            "url": "无",
+            "email": "无"
+        },
+        "version": "1.0"
+    },
+    "host": "http://localhost:8080",
+    "basePath": "/api/v1",
+    "paths": {
+        "/api/v1/:code": {
+            "get": {
+                "description": "用户输入短链之后重定向到长链的操作",
+                "summary": "重定向api",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "短链",
+                        "name": "code",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "302": {
+                        "description": "Found"
+                    },
+                    "500": {
+                        "description": "Internal Server Error"
+                    }
+                }
+            }
+        },
+        "/api/v1/shorturl": {
+            "post": {
+                "description": "用来处理前端传入的长连接（not null），用户自定义的短链接（可null），有效时间（null），中间有模块验证，返回短链接和过期时间",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "summary": "生成短链接的api",
+                "parameters": [
+                    {
+                        "description": "长链接",
+                        "name": "long_url",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "用户自定义的短链接，长度范围4-10",
+                        "name": "custom_code",
+                        "in": "body",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "设置的有效时间",
+                        "name": "used_time",
+                        "in": "body",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.UrlResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request"
+                    },
+                    "500": {
+                        "description": "Internal Server Error"
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "models.UrlResponse": {
+            "type": "object",
+            "properties": {
+                "expires_at": {
+                    "type": "string"
+                },
+                "short_url": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BasicAuth(JWT)": {
+            "type": "basic"
+        }
+    },
+    "externalDocs": {
+        "description": "OpenAPI",
+        "url": "https://swagger.io/resources/open-api/"
+    }
+}

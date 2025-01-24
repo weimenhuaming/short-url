@@ -1,0 +1,26 @@
+Database:
+  DbType : mysql
+  DbHost : 127.0.0.1
+  DbPort : 3306
+  DbUser : root
+  DbPassword : 123456
+  DbName : shorturl
+  MaxIdleConnections : 10
+  MaxOpenConnections : 100
+
+Server:
+  HttpPort : :8080
+  Mode : release
+
+Redis:
+  RdbType : redis
+  RdbHort: 127.0.0.1
+  RdbPort: 6379
+  RdbUser : root
+  RdbPassword : 123456
+  Rdb : 0
+
+Logger:
+  Level: debug
+  LogType : std
+

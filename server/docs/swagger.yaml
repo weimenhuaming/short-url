@@ -1,0 +1,78 @@
+basePath: /api/v1
+definitions:
+  models.UrlResponse:
+    properties:
+      expires_at:
+        type: string
+      short_url:
+        type: string
+    type: object
+externalDocs:
+  description: OpenAPI
+  url: https://swagger.io/resources/open-api/
+host: http://localhost:8080
+info:
+  contact:
+    email: 无
+    name: 陈阿七
+    url: 无
+  description: 这是一个短链接生成项目的接口文档
+  termsOfService: 这是一个使用条款（内部使用可以不写）
+  title: 短链接项目
+  version: "1.0"
+paths:
+  /api/v1/:code:
+    get:
+      description: 用户输入短链之后重定向到长链的操作
+      parameters:
+      - description: 短链
+        in: query
+        name: code
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+        "302":
+          description: Found
+        "500":
+          description: Internal Server Error
+      summary: 重定向api
+  /api/v1/shorturl:
+    post:
+      consumes:
+      - application/json
+      description: 用来处理前端传入的长连接（not null），用户自定义的短链接（可null），有效时间（null），中间有模块验证，返回短链接和过期时间
+      parameters:
+      - description: 长链接
+        in: body
+        name: long_url
+        required: true
+        schema:
+          type: string
+      - description: 用户自定义的短链接，长度范围4-10
+        in: body
+        name: custom_code
+        schema:
+          type: string
+      - description: 设置的有效时间
+        in: body
+        name: used_time
+        schema:
+          type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.UrlResponse'
+        "400":
+          description: Bad Request
+        "500":
+          description: Internal Server Error
+      summary: 生成短链接的api
+securityDefinitions:
+  BasicAuth(JWT):
+    type: basic
+swagger: "2.0"
