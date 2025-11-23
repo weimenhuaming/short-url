@@ -1,4 +1,4 @@
-package cache
+package redis
 
 import (
 	"MyWeb/internal/dao/models"
@@ -10,17 +10,19 @@ import (
 	"time"
 )
 
-func NewShortCache() *ShortCache {
-	return &ShortCache{
+// 缓存的操作
+
+type Cache struct {
+	Rdb *redis.Client
+}
+
+func NewCache() *Cache {
+	return &Cache{
 		Rdb: global.Rdb,
 	}
 }
 
-type ShortCache struct {
-	Rdb *redis.Client
-}
-
-func (c *ShortCache) SetURL(ctx *gin.Context, CaSL *models.CacheSL) error {
+func (c *Cache) SetURL(ctx *gin.Context, CaSL *models.CacheSL) error {
 	// 转化为一个json数据的切片
 	data, err := json.Marshal(CaSL)
 	if err != nil {
@@ -32,7 +34,7 @@ func (c *ShortCache) SetURL(ctx *gin.Context, CaSL *models.CacheSL) error {
 	return nil
 }
 
-func (c *ShortCache) GetURL(ctx *gin.Context, shortUrl string) (*models.CacheSL, error) {
+func (c *Cache) GetURL(ctx *gin.Context, shortUrl string) (*models.CacheSL, error) {
 	data, err := c.Rdb.Get(ctx, shortUrl).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return nil, nil

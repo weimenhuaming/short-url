@@ -2,11 +2,13 @@ package service
 
 import (
 	"MyWeb/internal/dao/models"
-	"MyWeb/internal/dao/redis/cache"
+	"MyWeb/internal/dao/redis"
+	"MyWeb/internal/dao/redis/bloomfilter"
 	"MyWeb/internal/pkg/shortcode"
 	"MyWeb/internal/server/repositories"
 	"errors"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"time"
 )
 
@@ -18,22 +20,22 @@ type shortCodeGenerator interface {
 // ======================================================================================
 
 type UrlService struct {
-	baseURL         string
-	defaultDuration time.Duration
-
-	// 抽象出三个接口：1.数据交互层的接口  2.生成最短算法的接口， 3.缓存接口
+	baseURL            string
+	defaultDuration    time.Duration
 	query              *repositories.UrlMapRepoUse
-	cache              *cache.ShortCache
+	BloomFilter        *bloomfilter.BloomFilter
+	Cache              *redis.Cache
 	shortCodeGenerator shortCodeGenerator
 }
 
-func NewUrlService(repo *repositories.UrlMapRepoUse) *UrlService {
+func NewUrlService(Db *gorm.DB) *UrlService {
 	return &UrlService{
 		defaultDuration:    1 * time.Hour,
 		baseURL:            "http://localhost:8080", // 处理器的地址 就是基础路径
-		query:              repo,
-		shortCodeGenerator: shortcode.NewSnowURL(), // 短链接
-		cache:              cache.NewShortCache(),
+		shortCodeGenerator: shortcode.NewSnowURL(),  // 短链接生成器
+		query:              repositories.NewUrlMapRepoUse(Db),
+		BloomFilter:        bloomfilter.NewBloomFilter(),
+		Cache:              redis.NewCache(),
 	}
 }
 
@@ -46,7 +48,7 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	if req.CustomCode != "" {
 		shortUrl := req.CustomCode
 		//1.先判断bloomFilter有没有这个
-		_, err := s.cache.FindShortUrlFormBloomFilter(c, shortUrl)
+		_, err := s.BloomFilter.FindShortUrlFormBF(c, shortUrl)
 		if err == nil {
 			//布隆过滤器说有，就需要查数据库
 			//2.判断在数据库是否存在这个短链,存在则直接return,不在写入数据库
@@ -83,7 +85,7 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 
 	//存入缓存
 	//在此之前先插入布隆过滤器
-	err := s.cache.SaveToBloomFilter(c, UrlMap.ShortUrl)
+	err := s.BloomFilter.SaveToBloomFilter(c, UrlMap.ShortUrl)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +94,8 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 		LongURL:   UrlMap.LongUrl,
 		ExpiredAt: UrlMap.ExpiresAt,
 	}
-	if err := s.cache.SetURL(c, SL); err != nil {
+
+	if err := s.Cache.SetURL(c, SL); err != nil {
 		return nil, err
 	}
 
@@ -106,7 +109,7 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 
 func (s *UrlService) GetLongURL(c *gin.Context, ShortUrl string) (string, error) {
 	//先查BloomFilter
-	//ok,errBloo := s.cache.FindShortUrlFormBloomFilter(c, ShortUrl)
+	//ok,errBloo := s.bloomfilter.FindShortUrlFormBloomFilter(c, ShortUrl)
 	//if errBloo != nil {
 	//	return "", errBloo
 	//}
@@ -114,7 +117,7 @@ func (s *UrlService) GetLongURL(c *gin.Context, ShortUrl string) (string, error)
 	//	就查询缓存，否则就不查询缓存
 	//}
 	// 查询缓存（redis），判断是否存在
-	CaSL, err := s.cache.GetURL(c, ShortUrl)
+	CaSL, err := s.Cache.GetURL(c, ShortUrl)
 	if err != nil {
 		return "", err
 	}
@@ -133,13 +136,14 @@ func (s *UrlService) GetLongURL(c *gin.Context, ShortUrl string) (string, error)
 			LongURL:   urlMap.LongUrl,
 			ExpiredAt: urlMap.ExpiresAt,
 		}
-		if err2 := s.cache.SetURL(c, SL); err2 != nil {
+		if err2 := s.Cache.SetURL(c, SL); err2 != nil {
 			return "", err2
 		}
 		return urlMap.LongUrl, nil
 	}
 }
 
+// 递归生成短链，直到生成不重复的短链为止
 func (s *UrlService) getShortURL(n int) (string, error) {
 	if n > 5 {
 		return "", errors.New("重试次数过多,生成的短链重复率过高")

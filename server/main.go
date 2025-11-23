@@ -2,10 +2,10 @@ package main
 
 import (
 	"MyWeb/internal/config"
+	"MyWeb/internal/dao/logger"
 	"MyWeb/internal/dao/mysql"
 	"MyWeb/internal/dao/redis"
 	"MyWeb/internal/global"
-	"MyWeb/internal/pkg/logger"
 	"MyWeb/internal/pkg/snowflake"
 	"MyWeb/internal/routers"
 )

@@ -3,9 +3,9 @@ package routers
 import (
 	"MyWeb/docs"
 	"MyWeb/internal/config"
-	"MyWeb/internal/pkg/middlewares/cor"
-	"MyWeb/internal/pkg/middlewares/logmiddle"
 	"MyWeb/internal/server/controllers/api/shortURL"
+	"MyWeb/internal/server/middlewares/cor"
+	"MyWeb/internal/server/middlewares/logmiddle"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 

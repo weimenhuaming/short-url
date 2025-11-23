@@ -3,7 +3,6 @@ package shortURL
 import (
 	"MyWeb/internal/dao/models"
 	"MyWeb/internal/pkg/vaildator"
-	"MyWeb/internal/server/repositories"
 	"MyWeb/internal/server/service"
 	"errors"
 	"github.com/gin-gonic/gin"
@@ -11,8 +10,8 @@ import (
 	"net/http"
 )
 
-// todo POST /api/v1/shorturl    long_url ExpiresAt => 短链接 ，过期时间
-// todo GET  /:code      把短链接URL重定向到长的URL里面
+//  POST /api/v1/shorturl    long_url ExpiresAt => 短链接 ，过期时间
+//  GET  /:code      把短链接URL重定向到长的URL里面
 
 type URLHandler struct {
 	uRLService *service.UrlService
@@ -20,7 +19,7 @@ type URLHandler struct {
 
 func NewURLHandler(Db *gorm.DB) *URLHandler {
 	return &URLHandler{
-		uRLService: service.NewUrlService(repositories.NewUrlMapRepoUse(Db)),
+		uRLService: service.NewUrlService(Db),
 	}
 }
 

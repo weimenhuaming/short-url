@@ -24,7 +24,7 @@ func (u *UrlMap) GetNowTime() {
 	u.CreatedAt = time.Now()
 }
 
-// UrlRequest todo 还需要涉及json数据的序列化和反序列化，其实使用一个匿名结构体就行
+// UrlRequest 还需要涉及json数据的序列化和反序列化，其实使用一个匿名结构体就行
 // 字段含义 ：长链，用户自定义，有效时间
 type UrlRequest struct {
 	LongUrl    string `json:"long_url" validate:"required,url"`
