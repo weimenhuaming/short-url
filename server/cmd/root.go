@@ -3,12 +3,20 @@ package cmd
 import (
 	"fmt"
 	"github.com/spf13/cobra"
+	"strings"
 )
+
+var descRoot = strings.Join([]string{
+	"这个命令行工具提供es，sql等子命令的工具",
+	"-h:  获取命令的帮助信息",
+	"sql: 有关sql的初始化操作",
+	"es:  有关es的初始化操作",
+}, "\n")
 
 var rootCmd = &cobra.Command{
 	Use:   "cobra",
-	Short: "简短的简述",
-	Long:  "详细的描述",
+	Short: "项目命令行工具",
+	Long:  descRoot,
 	Run: func(cmd *cobra.Command, args []string) {
 		fmt.Println("cobra test")
 	},

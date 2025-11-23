@@ -31,6 +31,8 @@ type Cacher interface {
 	FindShortUrlFormBloomFilter(ctx *gin.Context, shortUrl string) (bool, error)
 }
 
+// ======================================================================================
+
 type UrlService struct {
 	baseURL         string
 	defaultDuration time.Duration
@@ -42,9 +44,9 @@ type UrlService struct {
 
 func NewUrlService(repo UrlMapRepo) *UrlService {
 	return &UrlService{
-		query:              repo,
 		defaultDuration:    1 * time.Hour,
-		baseURL:            "http://localhost:8080", //处理器的地址
+		baseURL:            "http://localhost:8080", // 处理器的地址 就是基础路径
+		query:              repo,
 		shortCodeGenerator: shortcode.NewSnowURL(),
 		cache:              cache.NewShortCache(),
 	}
@@ -55,19 +57,21 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	// 处理请求数据
 	var UrlMap models.UrlMap
 
-	//判断用户是否自定义
+	//判断用户是否自定义后缀
 	if req.CustomCode != "" {
 		shortUrl := req.CustomCode
 		//1.先判断bloomFilter有没有这个
-		//ok,err:=s.cache.FindShortUrlFormBloomFilter(c,shortUrl)
-		//如果直接结束，如果不ok查数据库
-		//2.判断在数据库是否存在这个短链,存在则直接return,不在写入数据库
-
-		if err := s.query.FindShortURL(shortUrl); err != nil {
-			return nil, err
+		_, err := s.cache.FindShortUrlFormBloomFilter(c, shortUrl)
+		if err == nil {
+			//布隆过滤器说有，就需要查数据库
+			//2.判断在数据库是否存在这个短链,存在则直接return,不在写入数据库
+			if err := s.query.FindShortURL(shortUrl); err != nil {
+				// 错误说明，数据库有
+				return nil, err
+			}
+			UrlMap.ShortUrl = shortUrl
+			UrlMap.UserDefined = true
 		}
-		UrlMap.ShortUrl = shortUrl
-		UrlMap.UserDefined = true
 	} else {
 		// 2.用户不自定义，则算法生成
 		shortUrl, err := s.getShortURL(0)
@@ -94,10 +98,10 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 
 	//存入缓存
 	//在此之前先插入布隆过滤器
-	//err := s.cache.SaveToBloomFilter(c, UrlMap.ShortUrl)
-	//if err != nil {
-	//	return nil, err
-	//}
+	err := s.cache.SaveToBloomFilter(c, UrlMap.ShortUrl)
+	if err != nil {
+		return nil, err
+	}
 	SL := &models.CacheSL{
 		ShortURL:  UrlMap.ShortUrl,
 		LongURL:   UrlMap.LongUrl,

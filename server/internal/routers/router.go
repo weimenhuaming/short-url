@@ -3,11 +3,11 @@ package routers
 import (
 	"MyWeb/docs"
 	"MyWeb/internal/config"
-	"MyWeb/internal/controllers/api/shortURL"
 	"MyWeb/internal/pkg/middlewares/cor"
 	"MyWeb/internal/pkg/middlewares/logmiddle"
-	"MyWeb/internal/repositories"
-	"MyWeb/internal/service"
+	"MyWeb/internal/server/controllers/api/shortURL"
+	"MyWeb/internal/server/repositories"
+	"MyWeb/internal/server/service"
 	"github.com/gin-gonic/gin"
 
 	_ "MyWeb/docs"
@@ -35,17 +35,17 @@ import (
 func InitRouter(cfg *config.Configuration) {
 	gin.SetMode(cfg.Server.Mode)
 	r := gin.New() //获取一个gin的引擎实例
-	//r := gin.Default() //这个是创建了一个默认的gin实例对象
 	docs.SwaggerInfo.Version = "1.0"
 
 	r.Use(logmiddle.Logger()) // 日志中间件
-	r.Use(gin.Recovery())     //
+	r.Use(gin.Recovery())     // 恢复中间件
 	r.Use(cor.Cors())         // 跨域中间件
 
 	repo := repositories.NewUrlMapRepoUse()
 	service := service.NewUrlService(repo)
 	UrlHandler := shortURL.NewURLHandler(service)
 
+	// 注册路由
 	r.GET("/:code", UrlHandler.RedirectURL)
 	apiv1 := r.Group("/api/v1")
 	{
