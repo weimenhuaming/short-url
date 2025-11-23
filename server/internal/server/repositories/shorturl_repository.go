@@ -37,23 +37,16 @@ func (u *UrlMapRepoUse) FindShortURL(UserShortURL string) error {
 
 func (u *UrlMapRepoUse) FindLongURL(ShortURL string) (*models.UrlMap, error) {
 	var url models.UrlMap
-	u.Db.Select("*").Where("short_url = ?", ShortURL).First(&url)
-	if u.IsExpiredAt(&url) {
-		if url.LongUrl != "" {
-			return &url, nil
-		}
-		return nil, errors.New("数据库不存在该短链")
-	} else {
-		return nil, errors.New("该短链已失效")
-	}
+	err := u.Db.Select("*").Where("short_url = ?", ShortURL).First(&url).Error
+	return &url, err
 }
 
 func (u *UrlMapRepoUse) IsExpiredAt(url *models.UrlMap) bool {
-	if time.Now().Before(url.ExpiresAt) { //now <= expired
+	if time.Now().Before(url.ExpiresAt) { // now <= expired ?
 		//fmt.Println("不超时")
-		return true
+		return false
 	} else {
 		//fmt.Println("超时")
-		return false
+		return true
 	}
 }

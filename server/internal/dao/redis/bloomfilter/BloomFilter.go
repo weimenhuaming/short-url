@@ -41,3 +41,12 @@ func (c *BloomFilter) FindShortUrlFormBF(ctx *gin.Context, shortUrl string) (boo
 	}
 	return exists, nil
 }
+
+func (c *BloomFilter) DelShortUrlFormBF(ctx *gin.Context, shortUrl string) error {
+	Context := ctx.Request.Context()
+	_, err := c.Rdb.Del(Context, shortUrlBloomFilterKey, shortUrl).Result()
+	if err != nil {
+		return err
+	}
+	return nil
+}

@@ -83,7 +83,7 @@ func (h *URLHandler) RedirectURL(c *gin.Context) {
 	shortUrl := c.Param("code")
 
 	// 调用业务函数
-	LongURL, err := h.uRLService.GetLongURL(c, shortUrl)
+	LongURL, err := h.uRLService.QueryURL(c, shortUrl)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{

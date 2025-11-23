@@ -2,12 +2,14 @@ package service
 
 import (
 	"MyWeb/internal/dao/models"
-	"MyWeb/internal/dao/redis"
+	myredis "MyWeb/internal/dao/redis"
 	"MyWeb/internal/dao/redis/bloomfilter"
+	"MyWeb/internal/global"
 	"MyWeb/internal/pkg/shortcode"
 	"MyWeb/internal/server/repositories"
 	"errors"
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 	"time"
 )
@@ -24,7 +26,7 @@ type UrlService struct {
 	defaultDuration    time.Duration
 	query              *repositories.UrlMapRepoUse
 	BloomFilter        *bloomfilter.BloomFilter
-	Cache              *redis.Cache
+	Cache              *myredis.Cache
 	shortCodeGenerator shortCodeGenerator
 }
 
@@ -35,7 +37,7 @@ func NewUrlService(Db *gorm.DB) *UrlService {
 		shortCodeGenerator: shortcode.NewSnowURL(),  // 短链接生成器
 		query:              repositories.NewUrlMapRepoUse(Db),
 		BloomFilter:        bloomfilter.NewBloomFilter(),
-		Cache:              redis.NewCache(),
+		Cache:              myredis.NewCache(),
 	}
 }
 
@@ -94,38 +96,60 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	}, nil
 }
 
-func (s *UrlService) GetLongURL(c *gin.Context, ShortUrl string) (string, error) {
+func (s *UrlService) QueryURL(c *gin.Context, ShortUrl string) (string, error) {
 	// 先查BloomFilter
-	_, err := s.BloomFilter.FindShortUrlFormBF(c, ShortUrl)
+	exists, err := s.BloomFilter.FindShortUrlFormBF(c, ShortUrl)
 	if err != nil {
-		return "", err
+		return "", errors.New("布隆过滤器查询失败" + err.Error())
+	}
+	if !exists {
+		return "", errors.New("短链不存在") // 直接拦截，不往下走
 	}
 
-	// 查询缓存（redis），判断是否存在
+	// 查询缓存（redis），判断是否存在,带有过期处理
 	CaSL, err := s.Cache.GetURL(c, ShortUrl)
 	if err != nil {
-		return "", err
+		// “缓存异常”
+		if !errors.Is(err, redis.Nil) {
+			return "", errors.New("缓存查询失败：" + err.Error()) // 真异常，返回错误
+		}
 	}
 	if CaSL != nil {
 		return CaSL.LongURL, nil
 	}
 
-	// 查询磁盘（mysql），获取
+	// 查询磁盘（mysql）:判断是否存在
 	urlMap, err := s.query.FindLongURL(ShortUrl)
 	if err != nil {
-		return "", err
-	} else {
-		// 缓存没有，但是磁盘有，就将他再次存入缓存
-		SL := &models.CacheSL{
-			ShortURL:  urlMap.ShortUrl,
-			LongURL:   urlMap.LongUrl,
-			ExpiredAt: urlMap.ExpiresAt,
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// 不存在就删除布隆过滤器中的记录
+			// 数据库不存在短链：删除布隆过滤器无效标记
+			if err := s.BloomFilter.DelShortUrlFormBF(c, ShortUrl); err != nil {
+				global.Log.Printf("布隆过滤器删除无效短链失败，shortUrl=%s, err=%v", ShortUrl, err)
+			}
+			return "", errors.New("数据库中不存在该短链")
 		}
-		if err2 := s.Cache.SetURL(c, SL); err2 != nil {
-			return "", err2
-		}
-		return urlMap.LongUrl, nil
+		return "", errors.New("数据库查询失败：" + err.Error())
 	}
+
+	// 判断是否过期
+	if s.query.IsExpiredAt(&models.UrlMap{ExpiresAt: urlMap.ExpiresAt}) {
+		if err := s.BloomFilter.DelShortUrlFormBF(c, ShortUrl); err != nil {
+			global.Log.Printf("布隆过滤器删除无效短链失败，shortUrl=%s, err=%v", ShortUrl, err)
+		}
+		return "", errors.New("该短链已失效")
+	}
+
+	// 回写缓存（未过期）
+	SL := &models.CacheSL{
+		ShortURL:  urlMap.ShortUrl,
+		LongURL:   urlMap.LongUrl,
+		ExpiredAt: urlMap.ExpiresAt,
+	}
+	if err2 := s.Cache.SetURL(c, SL); err2 != nil {
+		return "", err2
+	}
+	return urlMap.LongUrl, nil
 }
 
 // 递归生成短链，直到生成不重复的短链为止
