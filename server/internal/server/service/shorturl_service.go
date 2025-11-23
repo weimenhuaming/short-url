@@ -1,34 +1,18 @@
 package service
 
 import (
-	"MyWeb/internal/cache"
-	"MyWeb/internal/models"
+	"MyWeb/internal/dao/models"
+	"MyWeb/internal/dao/redis/cache"
 	"MyWeb/internal/pkg/shortcode"
+	"MyWeb/internal/server/repositories"
 	"errors"
 	"github.com/gin-gonic/gin"
 	"time"
 )
 
-type UrlMapRepo interface {
-	CreateSHortURL(url *models.UrlMap) error
-	FindShortURL(UserShortURL string) error
-	FindLongURL(ShortURL string) (*models.UrlMap, error)
-	IsExpiredAt(url *models.UrlMap) bool
-}
-
 // shortCodeGenerator 短链接生成接口
 type shortCodeGenerator interface {
 	CreateShortCode() string
-}
-
-// Cacher 缓存接口
-type Cacher interface {
-	SetURL(c *gin.Context, url *models.CacheSL) error
-	GetURL(c *gin.Context, shortUrl string) (*models.CacheSL, error)
-
-	// BloomFliter
-	SaveToBloomFilter(ctx *gin.Context, shortUrl string) error
-	FindShortUrlFormBloomFilter(ctx *gin.Context, shortUrl string) (bool, error)
 }
 
 // ======================================================================================
@@ -36,18 +20,19 @@ type Cacher interface {
 type UrlService struct {
 	baseURL         string
 	defaultDuration time.Duration
+
 	// 抽象出三个接口：1.数据交互层的接口  2.生成最短算法的接口， 3.缓存接口
-	query              UrlMapRepo
+	query              *repositories.UrlMapRepoUse
+	cache              *cache.ShortCache
 	shortCodeGenerator shortCodeGenerator
-	cache              Cacher
 }
 
-func NewUrlService(repo UrlMapRepo) *UrlService {
+func NewUrlService(repo *repositories.UrlMapRepoUse) *UrlService {
 	return &UrlService{
 		defaultDuration:    1 * time.Hour,
 		baseURL:            "http://localhost:8080", // 处理器的地址 就是基础路径
 		query:              repo,
-		shortCodeGenerator: shortcode.NewSnowURL(),
+		shortCodeGenerator: shortcode.NewSnowURL(), // 短链接
 		cache:              cache.NewShortCache(),
 	}
 }
@@ -92,7 +77,7 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	// 插入数据库
 	UrlMap.LongUrl = req.LongUrl
 	UrlMap.GetNowTime()
-	if err := s.query.CreateSHortURL(&UrlMap); err != nil {
+	if err := s.query.CreateShortURL(&UrlMap); err != nil {
 		return nil, err
 	}
 

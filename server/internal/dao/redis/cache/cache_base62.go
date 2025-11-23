@@ -1,8 +1,8 @@
 package cache
 
 import (
+	"MyWeb/internal/dao/models"
 	"MyWeb/internal/global"
-	"MyWeb/internal/models"
 	"encoding/json"
 	"errors"
 	"github.com/gin-gonic/gin"

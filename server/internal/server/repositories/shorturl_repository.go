@@ -1,8 +1,7 @@
 package repositories
 
 import (
-	"MyWeb/internal/global"
-	"MyWeb/internal/models"
+	"MyWeb/internal/dao/models"
 	"errors"
 	"gorm.io/gorm"
 	"time"
@@ -13,13 +12,13 @@ type UrlMapRepoUse struct {
 }
 
 // NewUrlMapRepoUse 加载全局DB
-func NewUrlMapRepoUse() *UrlMapRepoUse {
+func NewUrlMapRepoUse(Db *gorm.DB) *UrlMapRepoUse {
 	return &UrlMapRepoUse{
-		Db: global.Db,
+		Db: Db,
 	}
 }
 
-func (u *UrlMapRepoUse) CreateSHortURL(url *models.UrlMap) error {
+func (u *UrlMapRepoUse) CreateShortURL(url *models.UrlMap) error {
 	err := u.Db.Create(&url).Error
 	if err != nil {
 		return errors.New("数据库插入失败")

@@ -36,5 +36,5 @@ func main() {
 	PrintMsg(snowflake.SnowInit(1))
 	global.Log.Info("Snow init successfully")
 
-	routers.InitRouter(global.Cfg)
+	routers.InitRouter(global.Cfg, global.Db)
 }

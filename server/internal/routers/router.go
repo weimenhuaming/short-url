@@ -6,9 +6,8 @@ import (
 	"MyWeb/internal/pkg/middlewares/cor"
 	"MyWeb/internal/pkg/middlewares/logmiddle"
 	"MyWeb/internal/server/controllers/api/shortURL"
-	"MyWeb/internal/server/repositories"
-	"MyWeb/internal/server/service"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	_ "MyWeb/docs"
 	swaggerFiles "github.com/swaggo/files"     // swagger embed files
@@ -32,7 +31,7 @@ import (
 // @externalDocs.description  OpenAPI
 // @externalDocs.url          https://swagger.io/resources/open-api/
 
-func InitRouter(cfg *config.Configuration) {
+func InitRouter(cfg *config.Configuration, Db *gorm.DB) {
 	gin.SetMode(cfg.Server.Mode)
 	r := gin.New() //获取一个gin的引擎实例
 	docs.SwaggerInfo.Version = "1.0"
@@ -41,9 +40,7 @@ func InitRouter(cfg *config.Configuration) {
 	r.Use(gin.Recovery())     // 恢复中间件
 	r.Use(cor.Cors())         // 跨域中间件
 
-	repo := repositories.NewUrlMapRepoUse()
-	service := service.NewUrlService(repo)
-	UrlHandler := shortURL.NewURLHandler(service)
+	UrlHandler := shortURL.NewURLHandler(Db)
 
 	// 注册路由
 	r.GET("/:code", UrlHandler.RedirectURL)

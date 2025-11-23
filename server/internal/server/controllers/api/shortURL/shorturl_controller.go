@@ -1,29 +1,26 @@
 package shortURL
 
 import (
-	"MyWeb/internal/models"
+	"MyWeb/internal/dao/models"
 	"MyWeb/internal/pkg/vaildator"
+	"MyWeb/internal/server/repositories"
+	"MyWeb/internal/server/service"
 	"errors"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"net/http"
 )
 
 // todo POST /api/v1/shorturl    long_url ExpiresAt => 短链接 ，过期时间
 // todo GET  /:code      把短链接URL重定向到长的URL里面
 
-type URLService interface {
-	CreateURL(c *gin.Context, req models.UrlRequest) (*models.UrlResponse, error)
-	GetLongURL(c *gin.Context, shortcode string) (string, error)
-}
-
 type URLHandler struct {
-	uRLService URLService
-	//可以任意切换接口的实现
+	uRLService *service.UrlService
 }
 
-func NewURLHandler(service URLService) *URLHandler {
+func NewURLHandler(Db *gorm.DB) *URLHandler {
 	return &URLHandler{
-		uRLService: service,
+		uRLService: service.NewUrlService(repositories.NewUrlMapRepoUse(Db)),
 	}
 }
 
