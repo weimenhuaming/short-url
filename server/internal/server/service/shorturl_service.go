@@ -44,32 +44,22 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	// 处理请求数据
 	var UrlMap models.UrlMap
 
-	//判断用户是否自定义后缀
-	if req.CustomCode != "" {
-		shortUrl := req.CustomCode
-		//1.先判断bloomFilter有没有这个
-		_, err := s.BloomFilter.FindShortUrlFormBF(c, shortUrl)
-		if err == nil {
-			//布隆过滤器说有，就需要查数据库
-			//2.判断在数据库是否存在这个短链,存在则直接return,不在写入数据库
-			if err := s.query.FindShortURL(shortUrl); err != nil {
-				// 错误说明，数据库有
-				return nil, err
-			}
-			UrlMap.ShortUrl = shortUrl
-			UrlMap.UserDefined = true
-		}
-	} else {
-		// 2.用户不自定义，则算法生成
-		shortUrl, err := s.getShortURL(0)
-		if err != nil {
-			return nil, err
-		}
-		UrlMap.ShortUrl = shortUrl
-		UrlMap.UserDefined = false
+	// 算法生成短链接
+	shortUrl, err := s.getShortURL(0)
+	if err != nil {
+		return nil, err
 	}
 
-	//处理过期时间
+	// 虽然是使用雪花ID生成的短链，但仍然要检查是否重复
+	err = s.query.FindShortURL(shortUrl)
+	if err != nil {
+		return nil, err
+	}
+
+	// 处理最后的数据的结构
+	UrlMap.ShortUrl = shortUrl
+	UrlMap.LongUrl = req.LongUrl
+	UrlMap.CreatedAt = time.Now()
 	if req.UsedTime == nil {
 		UrlMap.ExpiresAt = time.Now().Add(s.defaultDuration)
 	} else {
@@ -77,15 +67,12 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	}
 
 	// 插入数据库
-	UrlMap.LongUrl = req.LongUrl
-	UrlMap.GetNowTime()
 	if err := s.query.CreateShortURL(&UrlMap); err != nil {
 		return nil, err
 	}
 
-	//存入缓存
-	//在此之前先插入布隆过滤器
-	err := s.BloomFilter.SaveToBloomFilter(c, UrlMap.ShortUrl)
+	// 存入缓存 在此之前先插入布隆过滤器
+	err = s.BloomFilter.SaveToBloomFilter(c, UrlMap.ShortUrl)
 	if err != nil {
 		return nil, err
 	}
@@ -108,14 +95,12 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 }
 
 func (s *UrlService) GetLongURL(c *gin.Context, ShortUrl string) (string, error) {
-	//先查BloomFilter
-	//ok,errBloo := s.bloomfilter.FindShortUrlFormBloomFilter(c, ShortUrl)
-	//if errBloo != nil {
-	//	return "", errBloo
-	//}
-	//if ok {
-	//	就查询缓存，否则就不查询缓存
-	//}
+	// 先查BloomFilter
+	_, err := s.BloomFilter.FindShortUrlFormBF(c, ShortUrl)
+	if err != nil {
+		return "", err
+	}
+
 	// 查询缓存（redis），判断是否存在
 	CaSL, err := s.Cache.GetURL(c, ShortUrl)
 	if err != nil {
@@ -126,9 +111,9 @@ func (s *UrlService) GetLongURL(c *gin.Context, ShortUrl string) (string, error)
 	}
 
 	// 查询磁盘（mysql），获取
-	urlMap, err2 := s.query.FindLongURL(ShortUrl)
-	if err2 != nil {
-		return "", err2
+	urlMap, err := s.query.FindLongURL(ShortUrl)
+	if err != nil {
+		return "", err
 	} else {
 		// 缓存没有，但是磁盘有，就将他再次存入缓存
 		SL := &models.CacheSL{

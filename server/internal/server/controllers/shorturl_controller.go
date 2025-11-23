@@ -1,4 +1,4 @@
-package shortURL
+package controllers
 
 import (
 	"MyWeb/internal/dao/models"

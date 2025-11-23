@@ -3,7 +3,7 @@ package routers
 import (
 	"MyWeb/docs"
 	"MyWeb/internal/config"
-	"MyWeb/internal/server/controllers/api/shortURL"
+	"MyWeb/internal/server/controllers"
 	"MyWeb/internal/server/middlewares/cor"
 	"MyWeb/internal/server/middlewares/logmiddle"
 	"github.com/gin-gonic/gin"
@@ -40,7 +40,7 @@ func InitRouter(cfg *config.Configuration, Db *gorm.DB) {
 	r.Use(gin.Recovery())     // 恢复中间件
 	r.Use(cor.Cors())         // 跨域中间件
 
-	UrlHandler := shortURL.NewURLHandler(Db)
+	UrlHandler := controllers.NewURLHandler(Db)
 
 	// 注册路由
 	r.GET("/:code", UrlHandler.RedirectURL)
