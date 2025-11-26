@@ -1,9 +1,5 @@
 package shortcode
 
-import (
-	"MyWeb/internal/pkg/snowflake"
-)
-
 // NewSnowURL 返回一个通过雪花算法生成的一个短链接的对象
 func NewSnowURL() *SnowShortURL {
 	return &SnowShortURL{}
@@ -11,11 +7,7 @@ func NewSnowURL() *SnowShortURL {
 
 type SnowShortURL struct{}
 
-func (s *SnowShortURL) CreateShortCode() string {
-	UniqueID, err := snowflake.GetID()
-	if err != nil {
-		return ""
-	}
+func (s *SnowShortURL) CreateShortCode(UniqueID uint64) string {
 	ShortURL := GenerateShortUrl(UniqueID)
 	return ShortURL
 }

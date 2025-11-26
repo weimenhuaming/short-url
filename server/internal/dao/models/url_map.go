@@ -8,7 +8,7 @@ import (
 //
 //	字段分别是id，长链，短链，创建时间，过期时间
 type UrlMap struct {
-	ID        int64     `gorm:"primary_key;column:id"`
+	ID        uint64    `gorm:"primary_key;column:id"`
 	LongUrl   string    `json:"long_url" gorm:"not null;column:long_url"`
 	ShortUrl  string    `json:"short_url" gorm:"not null;unique;column:short_url"`
 	CreatedAt time.Time `gorm:"column:created_at"`

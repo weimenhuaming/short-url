@@ -6,6 +6,7 @@ import (
 	"MyWeb/internal/dao/redis/bloomfilter"
 	"MyWeb/internal/global"
 	"MyWeb/internal/pkg/shortcode"
+	"MyWeb/internal/pkg/snowflake"
 	"MyWeb/internal/server/repositories"
 	"errors"
 	"github.com/gin-gonic/gin"
@@ -16,7 +17,7 @@ import (
 
 // shortCodeGenerator 短链接生成接口
 type shortCodeGenerator interface {
-	CreateShortCode() string
+	CreateShortCode(uint64) string
 }
 
 // ======================================================================================
@@ -47,10 +48,8 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	var UrlMap models.UrlMap
 
 	// 算法生成短链接
-	shortUrl, err := s.getShortURL(0)
-	if err != nil {
-		return nil, err
-	}
+	UniqueID, err := snowflake.GetID()
+	shortUrl := s.shortCodeGenerator.CreateShortCode(UniqueID)
 
 	// 虽然是使用雪花ID生成的短链，但仍然要检查是否重复
 	err = s.query.FindShortURL(shortUrl)
@@ -59,6 +58,7 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	}
 
 	// 处理最后的数据的结构
+	UrlMap.ID = UniqueID
 	UrlMap.ShortUrl = shortUrl
 	UrlMap.LongUrl = req.LongUrl
 	UrlMap.CreatedAt = time.Now()
@@ -150,18 +150,4 @@ func (s *UrlService) QueryURL(c *gin.Context, ShortUrl string) (string, error) {
 		return "", err2
 	}
 	return urlMap.LongUrl, nil
-}
-
-// 递归生成短链，直到生成不重复的短链为止
-func (s *UrlService) getShortURL(n int) (string, error) {
-	if n > 5 {
-		return "", errors.New("重试次数过多,生成的短链重复率过高")
-	}
-
-	shortURL := s.shortCodeGenerator.CreateShortCode()
-	if err := s.query.FindShortURL(shortURL); err == nil {
-		return shortURL, nil
-	}
-
-	return s.getShortURL(n + 1)
 }
