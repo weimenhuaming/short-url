@@ -6,10 +6,24 @@ import (
 	"time"
 )
 
-// ====================================================================================================================
-// 通过全局唯一id生成的操作来生成一个短链的操作
+// NewBase62URL 采用base62对雪花id进行编码，得到短链
+func NewBase62URL() *Base62ShortURL {
+	return &Base62ShortURL{}
+}
 
-var characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+type Base62ShortURL struct{}
+
+func (s *Base62ShortURL) CreateShortCode(UniqueID uint64) string {
+	ShortURL := GenerateShortUrl(UniqueID)
+	return ShortURL
+}
+
+// =====================================================================================================================
+
+var (
+	characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	globalRand *rand.Rand
+)
 
 func init() {
 	// 初始化全局随机数生成器
@@ -17,10 +31,6 @@ func init() {
 	// 打乱字符顺序(在使用DB自增ID的时候，防止被猜出来)
 	characters = shuffleString(characters)
 }
-
-var (
-	globalRand *rand.Rand
-)
 
 // GenerateShortUrl 返回短链
 func GenerateShortUrl(id uint64) string {

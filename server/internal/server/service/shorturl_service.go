@@ -15,27 +15,20 @@ import (
 	"time"
 )
 
-// shortCodeGenerator 短链接生成接口
-type shortCodeGenerator interface {
-	CreateShortCode(uint64) string
-}
-
-// ======================================================================================
-
 type UrlService struct {
 	baseURL            string
 	defaultDuration    time.Duration
 	query              *repositories.UrlMapRepoUse
 	BloomFilter        *bloomfilter.BloomFilter
 	Cache              *myredis.Cache
-	shortCodeGenerator shortCodeGenerator
+	shortCodeGenerator shortcode.ShortCodeGenerator // 编码器（对雪花id的不同编码）
 }
 
 func NewUrlService(Db *gorm.DB) *UrlService {
 	return &UrlService{
 		defaultDuration:    1 * time.Hour,
-		baseURL:            "http://localhost:8080", // 处理器的地址 就是基础路径
-		shortCodeGenerator: shortcode.NewSnowURL(),  // 短链接生成器
+		baseURL:            "http://localhost:8080",  // 处理器的地址 就是基础路径
+		shortCodeGenerator: shortcode.NewBase62URL(), // base62短链接生成器
 		query:              repositories.NewUrlMapRepoUse(Db),
 		BloomFilter:        bloomfilter.NewBloomFilter(),
 		Cache:              myredis.NewCache(),
