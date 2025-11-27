@@ -6,6 +6,7 @@ import (
 	"MyWeb/internal/server/controllers"
 	"MyWeb/internal/server/middlewares/cor"
 	"MyWeb/internal/server/middlewares/logmiddle"
+	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
@@ -41,6 +42,9 @@ func InitRouter(cfg *config.Configuration, Db *gorm.DB) {
 	r.Use(cor.Cors())         // 跨域中间件
 
 	UrlHandler := controllers.NewURLHandler(Db)
+
+	// 关键：挂载 pprof 路由到 Gin 服务
+	pprof.Register(r)
 
 	// 注册路由
 	r.GET("/:code", UrlHandler.RedirectURL)
