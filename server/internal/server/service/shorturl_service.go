@@ -47,8 +47,17 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 	// 处理请求数据
 	var UrlMap models.UrlMap
 
-	// 算法生成短链接
-	UniqueID, err := snowflake.GetID()
+	// 获得雪花id
+	snow, err := snowflake.SnowInit(1)
+	if snow == nil || err != nil {
+		return nil, errors.New("sonyFlake not init") //即还未生成雪花对象
+	}
+	UniqueID, err := snow.NextID()
+	if err != nil {
+		return nil, err
+	}
+
+	// 生成短链接
 	shortUrl := s.shortCodeGenerator.CreateShortCode(UniqueID)
 
 	// 虽然是使用雪花ID生成的短链，但仍然要检查是否重复

@@ -3,9 +3,9 @@ package routers
 import (
 	"MyWeb/docs"
 	"MyWeb/internal/config"
+	"MyWeb/internal/middlewares/cor"
+	"MyWeb/internal/middlewares/logmiddle"
 	"MyWeb/internal/server/controllers"
-	"MyWeb/internal/server/middlewares/cor"
-	"MyWeb/internal/server/middlewares/logmiddle"
 	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -35,6 +35,8 @@ import (
 func InitRouter(cfg *config.Configuration, Db *gorm.DB) {
 	gin.SetMode(cfg.Server.Mode)
 	r := gin.New() //获取一个gin的引擎实例
+
+	// swagger
 	docs.SwaggerInfo.Version = "1.0"
 
 	r.Use(logmiddle.Logger()) // 日志中间件

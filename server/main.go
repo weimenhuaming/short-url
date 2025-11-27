@@ -6,7 +6,6 @@ import (
 	"MyWeb/internal/dao/mysql"
 	"MyWeb/internal/dao/redis"
 	"MyWeb/internal/global"
-	"MyWeb/internal/pkg/snowflake"
 	"MyWeb/internal/routers"
 )
 
@@ -31,10 +30,6 @@ func main() {
 	// 加载 redis
 	PrintMsg(redis.InitRedisDb(global.Cfg, &global.Rdb))
 	global.Log.Info("Redis init successfully")
-
-	// 生成雪花对象
-	PrintMsg(snowflake.SnowInit(1))
-	global.Log.Info("Snow init successfully")
 
 	routers.InitRouter(global.Cfg, global.Db)
 }
