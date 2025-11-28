@@ -36,7 +36,7 @@ type UrlResponse struct {
 
 //======================================================================================================================
 
-// CacheSL todo 还要写一个缓存结构
+// CacheSL 缓存结构
 type CacheSL struct {
 	ShortURL  string    `json:"short_url"`
 	LongURL   string    `json:"long_url"`
