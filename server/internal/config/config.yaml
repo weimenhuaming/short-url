@@ -1,7 +1,7 @@
 Database:
   DbType : mysql
-  DbHost : 127.0.0.1
-  DbPort : 3307
+  DbHost : mysql
+  DbPort : 3306
   DbUser : root
   DbPassword : 123456
   DbName : shorturl
@@ -13,8 +13,8 @@ Server:
   Mode : release
 
 Redis:
-  RdbType : redis
-  RdbHort: 127.0.0.1
+  RdbType: redis
+  RdbHost: redis
   RdbPort: 6379
   RdbUser : root
   RdbPassword : 123456

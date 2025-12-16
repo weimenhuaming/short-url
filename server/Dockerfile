@@ -3,7 +3,6 @@
 FROM golang:alpine AS builder
 
 # 为我们的镜像设置必要的环境变量
-# 为我们的镜像设置必要的环境变量
 ENV GO111MODULE=on \
 GOPROXY=https://goproxy.cn,direct \
 CGO_ENABLED=0 \
@@ -39,7 +38,6 @@ RUN go build -o MyWeb .
 #FROM alpine:latest
 FROM debian:stretch-slim
 
-
 # 从builder镜像中把可执行文件拷贝到当前目录 /build/MyWeb -> /MyWeb
 COPY --from=builder /build/MyWeb /
 
@@ -55,7 +53,7 @@ EXPOSE 8080
 #CMD []
 
 # 设置入口点
-ENTRYPOINT ["/MyWeb","config.yaml"]
+ENTRYPOINT ["/MyWeb","/internal/config/config.yaml"]
 # 如果MyApp需要特定参数，可以在这里添加，例如：ENTRYPOINT ["/MyApp", "-config", "/config/myapp.conf"]
 # 注意：由于我们使用的是scratch镜像，所以这里必须确保MyApp是静态链接的，或者所有必要的库都已经以某种方式包含在镜像中。
 # 否则，MyApp可能无法运行

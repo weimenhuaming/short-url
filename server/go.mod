@@ -1,6 +1,6 @@
 module MyWeb
 
-go 1.25.0
+go 1.25.4
 
 require (
 	// gin
@@ -34,7 +34,6 @@ require (
 
 	// yaml
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-
 )
 
 require (
@@ -45,7 +44,7 @@ require (
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/magiconair/properties v1.8.7 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
-	github.com/redis/go-redis/v9 v9.6.2
+	github.com/redis/go-redis/v9 v9.7.3
 	github.com/sagikazarmark/locafero v0.4.0 // indirect
 	github.com/sagikazarmark/slog-shim v0.1.0 // indirect
 	github.com/sourcegraph/conc v0.3.0 // indirect
@@ -60,7 +59,6 @@ require (
 	gopkg.in/ini.v1 v1.67.0 // indirect
 	gorm.io/driver/mysql v1.5.7
 	gorm.io/gorm v1.25.12
-
 )
 
 require (

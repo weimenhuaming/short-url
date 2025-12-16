@@ -86,6 +86,7 @@ func (s *UrlService) CreateURL(c *gin.Context, req models.UrlRequest) (*models.U
 		ExpiredAt: UrlMap.ExpiresAt,
 	}
 
+	// 存入缓存
 	if err := s.Cache.SetURL(c, SL); err != nil {
 		return nil, err
 	}

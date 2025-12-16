@@ -24,9 +24,9 @@ type DatabaseConfig struct {
 }
 type RedisConfig struct {
 	RdbType     string `yaml:"RdbType"`
-	RdbUser     string `yaml:"RdbUser"`
 	RdbHost     string `yaml:"RdbHost"`
 	RdbPort     string `yaml:"RdbPort"`
+	RdbUser     string `yaml:"RdbUser"`
 	RdbPassword string `yaml:"RdbPassword"`
 	Rdb         string `yaml:"Rdb"`
 }
@@ -54,7 +54,7 @@ func InitConfig(cfg *Configuration) {
 		panic(err)
 	}
 
-	//fmt.Println("mode", viper.GetString("Server.Mode"))
+	//fmt.Println("Host:", cfg.Redis)
 	//viper.Set("Server.Mode", "release")
 	//fmt.Println("mode", viper.GetString("Server.Mode"))
 }

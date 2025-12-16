@@ -2,7 +2,6 @@ package redis
 
 import (
 	"MyWeb/internal/config"
-	"errors"
 	"github.com/redis/go-redis/v9"
 	"golang.org/x/net/context"
 	"strconv"
@@ -19,7 +18,7 @@ func InitRedisDb(cfg *config.Configuration, RdbPoint **redis.Client) error {
 
 	_, err := Rdb.Ping(context.Background()).Result()
 	if err != nil {
-		return errors.New("Pooled redis ping failed ")
+		return err
 	}
 	*RdbPoint = Rdb
 	return nil
