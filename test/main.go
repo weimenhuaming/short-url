@@ -11,7 +11,6 @@ import (
 const (
 	timesIDBits   = 41 // 时间戳(ms)
 	machineIdBits = 10 // 机器id
-	sequenceBits  = 12 // 同一毫秒内的序列号id
 
 	// 最大值计算
 	timesIDMaxValue   = -1 ^ (-1 << timesIDBits)
